@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIM Team Former</title>
+<meta name="description" content="Check in to an NHDCL AIM event and get your team e-ticket.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="./"><span class="logoSlot"><span class="aim">AIM</span></span><span class="org">NHDCL · Team Former</span></a>
+  <nav><a href="./" id="navTickets">My tickets</a></nav>
+</header>
+<main>
+  <!-- HOME: join by code + my tickets -->
+  <section id="vHome" class="hide">
+    <div class="narrow">
+      <h1 style="margin-bottom:10px">Join your team</h1>
+      <p class="muted">Scan the QR code on the screen with your phone camera, or type the 6-letter event code.</p>
+      <form class="panel" id="fCode" style="margin-top:18px">
+        <label for="code" style="margin-top:0">Event code</label>
+        <input id="code" maxlength="6" required autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.2em;font-weight:600" placeholder="ABC234">
+        <button class="go full" style="margin-top:14px">Continue</button>
+        <div class="err" id="codeErr"></div>
+      </form>
+      <div class="panel" style="margin-top:18px">
+        <h2>My tickets</h2>
+        <ul class="list" id="myTickets"></ul>
+      </div>
+      <p class="muted" style="text-align:center;margin-top:24px">Organiser? <a href="admin.html">Admin sign-in</a></p>
+    </div>
+  </section>
+
+  <!-- CHECK-IN -->
+  <section id="vJoin" class="hide">
+    <form class="panel narrow" id="fJoin">
+      <p class="muted" style="margin:0 0 6px">You're checking in to</p>
+      <h1 id="jTitle" style="font-size:30px"></h1>
+      <p class="muted" id="jInfo"></p>
+      <div id="jForm">
+        <label for="jName">Your name</label>
+        <input id="jName" maxlength="60" required autocomplete="name">
+        <button class="go full" style="margin-top:16px">Get my e-ticket</button>
+      </div>
+      <div class="err" id="jErr"></div>
+    </form>
+  </section>
+
+  <!-- E-TICKET -->
+  <section id="vTicket" class="hide">
+    <div class="ticket" id="tk">
+      <div class="tHead"><div class="row" style="justify-content:space-between"><span class="aim" style="font-size:24px">AIM</span><span style="font-size:13px;opacity:.8">NHDCL · E-ticket</span></div><div id="tkTitle" style="font:600 17px Outfit,Inter,sans-serif;margin-top:8px"></div></div>
+      <div class="tTeam" id="tkTeam"></div>
+      <div class="perf"></div>
+      <div class="tBody">
+        <div><small>Name</small><div class="nm" id="tkName"></div><small style="margin-top:10px">Ticket</small><b id="tkNo" style="font-size:18px;letter-spacing:.06em"></b><small id="tkMeta" style="margin-top:6px"></small></div>
+        <div class="tQr" id="tkQr" aria-label="Ticket QR code for organisers"></div>
+      </div>
+    </div>
+    <p class="muted" style="text-align:center;margin-top:16px">Keep this page open or take a screenshot. Organisers scan the QR to verify your ticket.<br><a href="./">All my tickets</a></p>
+  </section>
+
+  <section id="vMsg" class="hide"><div class="panel narrow"><h2 id="mTitle"></h2><p class="muted" id="mText"></p><a href="./">Back to start</a></div></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const { $, esc, store, rpc, qrSvg, show, isId, time, date, teamColor, teamName, userUrl, adminUrl } = TF;
+const P = new URLSearchParams(location.search);
+const msg = (t, x) => { $('mTitle').textContent = t; $('mText').textContent = x; show('vMsg') };
+const mine = () => store.get('tf_tickets') || [];
+const saveMine = list => store.set('tf_tickets', list.slice(0, 30));
+
+/* ---------- HOME ---------- */
+async function home() {
+  show('vHome'); $('navTickets').classList.add('on');
+  $('fCode').onsubmit = e => {
+    e.preventDefault();
+    const c = $('code').value.trim().toUpperCase();
+    if (!/^[A-Z0-9]{6}$/.test(c)) { $('codeErr').textContent = 'Event codes have 6 letters and numbers'; return }
+    location.search = 'join=' + c;
+  };
+  const list = mine();
+  if (!list.length) { $('myTickets').innerHTML = '<li class="muted">No tickets yet on this phone.</li>'; return }
+  $('myTickets').innerHTML = list.map(t => `<li><a class="item" href="?t=${esc(t.id)}"><span><b>${esc(t.title)}</b><br><span class="muted">${esc(t.ticket)} · ${esc(date(t.at))}</span></span><span class="muted" data-team="${esc(t.id)}">…</span></a></li>`).join('');
+  for (const t of list.slice(0, 10)) {
+    rpc('tf_ticket', { p_id: t.id }).then(r => {
+      const el = document.querySelector(`[data-team="${t.id}"]`); if (!el) return;
+      if (!r) { el.textContent = 'Removed'; return }
+      el.innerHTML = r.team ? `<span class="row" style="gap:6px"><span class="dot" style="--c:${teamColor(r.team)}"></span>Team ${r.team}</span>` : 'Waiting';
+    }).catch(() => {});
+  }
+}
+
+/* ---------- CHECK-IN ---------- */
+async function join(code) {
+  const already = mine().find(t => t.code === code);
+  if (already) return location.replace('?t=' + already.id);
+  show('vJoin');
+  let s;
+  try { s = await rpc('tf_session_public', { p_code: code }) } catch { return msg("Can't connect", 'Check your internet connection and scan again.') }
+  if (!s) return msg('Event not found', "This QR code or code doesn't match an event. Ask an organiser for the right code.");
+  $('jTitle').textContent = s.title;
+  $('jInfo').textContent = `${s.count} checked in so far`;
+  const closed = s.status === 'closed' || (s.status === 'assigned' && !s.late_join);
+  $('jForm').classList.toggle('hide', closed);
+  if (closed) $('jErr').textContent = 'Check-in is closed for this event. Please speak to an organiser.';
+  else $('jName').focus();
+  $('fJoin').onsubmit = async e => {
+    e.preventDefault(); $('jErr').textContent = '';
+    const btn = e.submitter; btn.disabled = true; btn.textContent = 'Checking in…';
+    try {
+      const r = await rpc('tf_checkin', { p_code: code, p_name: $('jName').value });
+      if (r.error) throw new Error(r.error);
+      saveMine([{ id: r.id, code, title: s.title, ticket: r.ticket, at: new Date().toISOString() }, ...mine()]);
+      location.replace('?t=' + r.id);
+    } catch (err) { $('jErr').textContent = err.message; btn.disabled = false; btn.textContent = 'Get my e-ticket' }
+  };
+}
+
+/* ---------- E-TICKET ---------- */
+function ticket(id) {
+  show('vTicket');
+  let last, drawn = false;
+  async function poll() {
+    let t;
+    try { t = await rpc('tf_ticket', { p_id: id }) } catch { setTimeout(poll, 5000); return }
+    if (!t) return msg('Ticket not found', 'This ticket may have been removed by an organiser. Scan the event QR again to check in.');
+    if (!drawn) { $('tkQr').innerHTML = qrSvg(adminUrl('v=' + id)); drawn = true }
+    $('tkTitle').textContent = t.title; $('tkName').textContent = t.name; $('tkNo').textContent = t.ticket;
+    $('tkMeta').textContent = 'Checked in ' + time(t.checked_in);
+    if (!mine().some(x => x.id === id)) saveMine([{ id, code: t.code, title: t.title, ticket: t.ticket, at: t.checked_in }, ...mine()]);
+    const key = t.team + ':' + t.team_size;
+    if (key !== last) {
+      const box = $('tkTeam');
+      if (t.team) {
+        $('tk').style.setProperty('--tc', teamColor(t.team));
+        box.className = 'tTeam' + (last === undefined || last.startsWith('null') ? ' reveal' : '');
+        box.innerHTML = `<div class="l">YOUR TEAM</div><div class="n">${t.team}</div><div class="l">${esc(teamName(t.team)).toUpperCase()} · ${t.team_size} MEMBERS</div>`;
+        if (last && last.startsWith('null') && navigator.vibrate) try { navigator.vibrate(200) } catch {}
+      } else {
+        $('tk').style.removeProperty('--tc');
+        box.className = 'tTeam waiting';
+        box.innerHTML = '<div class="l">YOUR TEAM</div><div class="n">Waiting for the organiser to form teams…</div>';
+      }
+      last = key;
+    }
+    setTimeout(poll, t.team ? 10000 : (document.hidden ? 6000 : 3000));
+  }
+  poll();
+}
+
+/* ---------- ROUTER ---------- */
+if (P.get('host') || P.get('v')) location.replace(adminUrl(P.get('v') ? 'v=' + encodeURIComponent(P.get('v')) : ''));
+else if (P.get('join')) join(P.get('join').trim().toUpperCase());
+else if (P.get('t')) isId(P.get('t')) ? ticket(P.get('t')) : msg('Ticket not found', 'This ticket link looks incomplete. Scan the QR code again.');
+else home();
+}
+</script>
+</body>
+</html>

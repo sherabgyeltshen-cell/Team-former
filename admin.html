@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>AIM Team Former — Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+.host{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){.host{grid-template-columns:minmax(0,400px) minmax(0,1fr)}}
+.step{display:flex;align-items:center;gap:8px}.step input{width:84px;text-align:center}
+.teams{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-top:14px}
+.team{border-radius:14px;padding:12px;background:#0e1230;border-top:5px solid var(--c)}
+.team h3{color:var(--c);margin-bottom:6px}
+.team ol{margin:0;padding-left:20px;font-size:14px}
+.people{max-height:440px;overflow:auto}
+.present{position:fixed;inset:0;background:var(--bg);z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
+.present .qrbox{width:min(68vh,80vw)}
+.evt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;align-items:center}
+.badge{font-size:12px;color:var(--mg);border:1px solid var(--mg);border-radius:99px;padding:2px 8px;margin-left:6px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="admin.html"><span class="logoSlot"><span class="aim">AIM</span></span><span class="org">NHDCL · Team Former <span class="badge">Admin</span></span></a>
+  <nav id="nav" class="hide">
+    <a href="admin.html" id="nEvents">Events</a>
+    <a href="?admins" id="nAdmins" class="hide">Admins</a>
+    <a href="?account" id="nAccount">Account</a>
+    <button type="button" id="bOut">Sign out <span id="who" class="muted" style="margin-left:6px"></span></button>
+  </nav>
+</header>
+<main>
+  <!-- SIGN IN / FIRST-RUN SETUP -->
+  <section id="vAuth" class="hide">
+    <form class="panel narrow" id="fAuth">
+      <h1 id="aTitle" style="font-size:32px">Admin sign-in</h1>
+      <p class="muted" id="aText">Organisers only. Attendees don't need an account — they just scan.</p>
+      <label for="aUser">Username</label>
+      <input id="aUser" required autocomplete="username" autocapitalize="none" maxlength="32">
+      <label for="aPass">Password</label>
+      <input id="aPass" type="password" required autocomplete="current-password">
+      <button class="go full" style="margin-top:18px" id="aBtn">Sign in</button>
+      <div class="err" id="aErr"></div>
+    </form>
+    <p class="muted" style="text-align:center;margin-top:20px"><a href="./">Go to the attendee page</a></p>
+  </section>
+
+  <!-- EVENTS LIST -->
+  <section id="vEvents" class="hide">
+    <div class="grid2">
+      <form class="panel" id="fNew">
+        <h2>New event</h2>
+        <label for="nTitle">Event or session name</label>
+        <input id="nTitle" maxlength="80" required value="NHDCL's AIM — Team Challenge">
+        <label for="nTeams">Number of teams (you can change this later)</label>
+        <input id="nTeams" type="number" min="2" max="100" value="4" required>
+        <button class="go" style="margin-top:18px">Create event</button>
+        <div class="err" id="nErr"></div>
+      </form>
+      <div class="panel">
+        <h2>All events</h2>
+        <ul class="list" id="evList"><li class="muted">Loading…</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- EVENT DASHBOARD -->
+  <section id="vEvent" class="hide">
+    <p style="margin:0 0 8px"><a href="admin.html">← All events</a></p>
+    <h1 id="hTitle" style="margin-bottom:14px"></h1>
+    <div class="host">
+      <div class="panel">
+        <div class="qrbox" id="hQr"></div>
+        <p style="margin:14px 0 4px" class="muted">Attendees scan this, or open the attendee page and enter</p>
+        <div class="code" id="hCode"></div>
+        <div class="row" style="margin-top:12px"><button type="button" id="bCopy">Copy check-in link</button><button type="button" id="bPresent">Presenter mode</button></div>
+        <form id="fAdd" style="margin-top:20px">
+          <label for="addName" style="margin-top:0">Add someone without a phone</label>
+          <div class="row" style="flex-wrap:nowrap"><input id="addName" maxlength="60" required placeholder="Full name"><button type="submit">Add</button></div>
+          <div class="okmsg" id="addMsg"></div>
+        </form>
+      </div>
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><span class="pill" id="hStatus"></span><span class="muted" id="hSync"></span></div>
+        <div class="count" id="hCount">0</div>
+        <div class="muted">people checked in</div>
+        <div class="row" style="margin-top:18px">
+          <div class="step"><button type="button" id="tMinus" aria-label="Fewer teams">−</button><input id="tNum" type="number" min="2" max="100" aria-label="Number of teams"><button type="button" id="tPlus" aria-label="More teams">+</button></div>
+          <span class="muted" id="tPreview"></span>
+        </div>
+        <div class="row" style="margin-top:14px">
+          <button type="button" id="bClose">Close check-in</button>
+          <button type="button" class="go" id="bForm">Form teams</button>
+          <button type="button" class="warn hide" id="bReopen">Reopen &amp; clear teams</button>
+          <button type="button" class="hide" id="bLate"></button>
+          <button type="button" id="bCsv">Download CSV</button>
+        </div>
+        <div class="err" id="hErr"></div>
+        <div id="hTeams"></div>
+        <h3 style="margin-top:18px">Checked in</h3>
+        <ul class="list people" id="hPeople"></ul>
+        <div class="row" style="margin-top:22px;justify-content:flex-end"><button type="button" class="warn sm" id="bDelete">Delete event</button></div>
+      </div>
+    </div>
+    <div class="present hide" id="present">
+      <div class="aim" style="font-size:44px">AIM</div>
+      <h2 id="pTitle" style="font-size:clamp(24px,4vw,40px)"></h2>
+      <div class="qrbox" id="pQr"></div>
+      <div class="row" style="justify-content:center;gap:24px"><span class="code" id="pCode"></span><span class="count" id="pCount" style="font-size:72px">0</span><span class="muted">checked in</span></div>
+      <button type="button" id="bExit">Exit presenter mode</button>
+    </div>
+  </section>
+
+  <!-- VERIFY TICKET -->
+  <section id="vVerify" class="hide"><div class="panel narrow" style="text-align:center" id="vBox"></div><p style="text-align:center"><a href="admin.html">← All events</a></p></section>
+
+  <!-- ADMINS (owner only) -->
+  <section id="vAdmins" class="hide">
+    <div class="grid2">
+      <form class="panel" id="fAdmin">
+        <h2>Add an admin</h2>
+        <p class="muted">Give them the username and a temporary password; they can change it under Account.</p>
+        <label for="adUser">Username</label>
+        <input id="adUser" required maxlength="32" autocapitalize="none" autocomplete="off" pattern="[A-Za-z0-9._\-]{3,32}">
+        <label for="adPass">Temporary password (8+ characters)</label>
+        <input id="adPass" required minlength="8" autocomplete="new-password">
+        <label for="adRole">Role</label>
+        <select id="adRole"><option value="admin">Admin — runs events</option><option value="owner">Owner — runs events and manages admins</option></select>
+        <button class="go" style="margin-top:18px">Add admin</button>
+        <div class="err" id="adErr"></div><div class="okmsg" id="adOk"></div>
+      </form>
+      <div class="panel"><h2>Admins</h2><ul class="list" id="adList"></ul></div>
+    </div>
+  </section>
+
+  <!-- ACCOUNT -->
+  <section id="vAccount" class="hide">
+    <form class="panel narrow" id="fPw">
+      <h2>Change password</h2>
+      <p class="muted" id="acWho"></p>
+      <label for="pwOld">Current password</label><input id="pwOld" type="password" required autocomplete="current-password">
+      <label for="pwNew">New password (8+ characters)</label><input id="pwNew" type="password" required minlength="8" autocomplete="new-password">
+      <button class="go" style="margin-top:18px">Update password</button>
+      <div class="err" id="pwErr"></div><div class="okmsg" id="pwOk"></div>
+    </form>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="common.js"></script>
+<script>
+{
+const { $, esc, store, rpc, qrSvg, show, isId, time, date, confirmTwice, teamColor, teamName, userUrl } = TF;
+const P = new URLSearchParams(location.search);
+let me = store.get('tf_admin');
+
+/* call an admin function; on expired session, go back to sign-in */
+async function api(fn, args = {}) {
+  const r = await rpc(fn, { p_token: me && me.token, ...args });
+  if (r && r.error === 'auth') { store.del('tf_admin'); me = null; auth(); throw new Error('Please sign in again') }
+  return r;
+}
+
+/* ---------- AUTH ---------- */
+async function auth() {
+  $('nav').classList.add('hide'); show('vAuth');
+  let setup = false;
+  try { setup = await rpc('tf_setup_needed') } catch (e) { $('aErr').textContent = e.message }
+  if (setup) {
+    $('aTitle').textContent = 'Create the owner account';
+    $('aText').textContent = 'First-time setup: no admins exist yet. This account will be the owner and can add other admins.';
+    $('aBtn').textContent = 'Create owner account';
+    $('aPass').autocomplete = 'new-password';
+  }
+  $('fAuth').onsubmit = async e => {
+    e.preventDefault(); $('aErr').textContent = '';
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const r = await rpc(setup ? 'tf_setup_owner' : 'tf_login', { p_username: $('aUser').value, p_password: $('aPass').value });
+      if (r.error) throw new Error(r.error);
+      store.set('tf_admin', r); me = r; route();
+    } catch (err) { $('aErr').textContent = err.message; btn.disabled = false }
+  };
+}
+
+function chrome(tab) {
+  $('nav').classList.remove('hide');
+  $('who').textContent = '(' + me.username + ')';
+  $('nAdmins').classList.toggle('hide', me.role !== 'owner');
+  for (const [id, t] of [['nEvents', 'events'], ['nAdmins', 'admins'], ['nAccount', 'account']]) $(id).classList.toggle('on', t === tab);
+}
+$('bOut').onclick = async () => { try { await rpc('tf_logout', { p_token: me.token }) } catch {} store.del('tf_admin'); location.href = 'admin.html' };
+
+/* ---------- EVENTS ---------- */
+async function events() {
+  chrome('events'); show('vEvents');
+  $('fNew').onsubmit = async e => {
+    e.preventDefault(); $('nErr').textContent = '';
+    const btn = e.submitter; btn.disabled = true;
+    try {
+      const r = await api('tf_admin_create_event', { p_title: $('nTitle').value, p_teams: +$('nTeams').value });
+      if (r.error) throw new Error(r.error);
+      location.search = 'e=' + r.code;
+    } catch (err) { $('nErr').textContent = err.message; btn.disabled = false }
+  };
+  try {
+    const r = await api('tf_admin_events');
+    $('evList').innerHTML = r.events.map(ev => `<li><a class="item" href="?e=${esc(ev.code)}"><span><b>${esc(ev.title)}</b><br><span class="muted">${esc(ev.code)} · ${esc(date(ev.created_at))}${ev.created_by ? ' · by ' + esc(ev.created_by) : ''}</span></span><span style="text-align:right"><span class="pill ${esc(ev.status)}">${{ open: 'Open', closed: 'Closed', assigned: 'Teams formed' }[ev.status]}</span><br><span class="muted">${ev.count} people</span></span></a></li>`).join('') || '<li class="muted">No events yet — create one.</li>';
+  } catch (e) { $('evList').innerHTML = `<li class="err">${esc(e.message)}</li>` }
+}
+
+/* ---------- EVENT DASHBOARD ---------- */
+function event(code) {
+  chrome('events'); show('vEvent');
+  let data = null, timer = 0;
+  const joinUrl = userUrl('join=' + code);
+  $('hQr').innerHTML = qrSvg(joinUrl, 'Q'); $('hCode').textContent = code; $('pCode').textContent = code;
+
+  async function refresh() {
+    clearTimeout(timer);
+    try {
+      const r = await api('tf_admin_event', { p_code: code });
+      if (r.error) { $('hTitle').textContent = r.error; return }
+      const first = !data; data = r; render(first);
+      $('hSync').textContent = 'Live · ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    } catch (e) { if (!me) return; $('hSync').textContent = 'Reconnecting…' }
+    timer = setTimeout(refresh, document.hidden ? 8000 : 2500);
+  }
+  function render(first) {
+    const n = data.attendees.length, st = data.status;
+    $('hTitle').textContent = data.title; $('pTitle').textContent = data.title;
+    $('hCount').textContent = n; $('pCount').textContent = n;
+    $('hStatus').className = 'pill ' + st;
+    $('hStatus').textContent = { open: 'Check-in open', closed: 'Check-in closed', assigned: 'Teams formed' }[st];
+    if (first) $('tNum').value = data.num_teams;
+    preview();
+    $('bClose').classList.toggle('hide', st !== 'open');
+    $('bReopen').classList.toggle('hide', st === 'open');
+    $('bForm').textContent = st === 'assigned' ? 'Reshuffle teams' : 'Form teams';
+    $('bLate').classList.toggle('hide', st !== 'assigned');
+    $('bLate').textContent = data.late_join ? 'Late arrivals: ON (go to smallest team)' : 'Let late arrivals join';
+    $('hPeople').innerHTML = data.attendees.slice().reverse().map(a =>
+      `<li><span>${esc(a.name)} <span class="muted">· ${esc(a.ticket)} · ${esc(time(a.at))}${a.team ? ' · Team ' + a.team : ''}</span></span><button class="sm x" data-id="${esc(a.id)}" type="button">Remove</button></li>`).join('') || '<li class="muted">Nobody yet — show the QR code.</li>';
+    if (st === 'assigned') {
+      const groups = Array.from({ length: data.num_teams }, () => []);
+      for (const a of data.attendees) if (a.team) groups[a.team - 1].push(a.name);
+      $('hTeams').innerHTML = '<div class="teams">' + groups.map((g, i) =>
+        `<div class="team" style="--c:${teamColor(i + 1)}"><h3>Team ${i + 1} · ${teamName(i + 1)} <span class="muted">(${g.length})</span></h3><ol>${g.map(x => `<li>${esc(x)}</li>`).join('')}</ol></div>`).join('') + '</div>';
+    } else $('hTeams').innerHTML = '';
+  }
+  function preview() {
+    if (!data) return;
+    const n = data.attendees.length, t = Math.max(2, +$('tNum').value || 2);
+    $('tPreview').textContent = n >= t ? `${n} people → ${t} teams of ${Math.floor(n / t)}${n % t ? '–' + Math.ceil(n / t) : ''}` : `Need at least ${t} people for ${t} teams`;
+  }
+  async function act(fn, args, btn) {
+    $('hErr').textContent = ''; if (btn) btn.disabled = true;
+    try { const r = await api(fn, { p_code: code, ...args }); if (r.error) $('hErr').textContent = r.error }
+    catch (e) { $('hErr').textContent = e.message }
+    if (btn) btn.disabled = false; refresh();
+  }
+  $('tNum').oninput = preview;
+  $('tMinus').onclick = () => { $('tNum').value = Math.max(2, (+$('tNum').value || 2) - 1); preview() };
+  $('tPlus').onclick = () => { $('tNum').value = Math.min(100, (+$('tNum').value || 2) + 1); preview() };
+  $('bClose').onclick = e => act('tf_admin_set_status', { p_status: 'closed' }, e.target);
+  $('bForm').onclick = e => { if (data.status === 'assigned' && !confirmTwice(e.target, 'shuffle', 'Tap again to reshuffle everyone')) return; act('tf_admin_assign', { p_teams: +$('tNum').value }, e.target) };
+  $('bReopen').onclick = e => { if (!confirmTwice(e.target, 'reopen', 'Tap again — this clears all teams')) return; act('tf_admin_set_status', { p_status: 'open' }, e.target) };
+  $('bLate').onclick = e => act('tf_admin_set_late', { p_on: !data.late_join }, e.target);
+  $('hPeople').onclick = e => { const b = e.target.closest('.x'); if (!b || !confirmTwice(b, 'rm' + b.dataset.id, 'Confirm')) return; act('tf_admin_remove', { p_id: b.dataset.id }, b) };
+  $('fAdd').onsubmit = async e => {
+    e.preventDefault(); $('addMsg').textContent = '';
+    try {
+      const r = await api('tf_admin_add', { p_code: code, p_name: $('addName').value });
+      if (r.error) { $('hErr').textContent = r.error; return }
+      $('addMsg').textContent = `Added ${$('addName').value} · ${r.ticket}`; $('addName').value = ''; refresh();
+    } catch (err) { $('hErr').textContent = err.message }
+  };
+  $('bDelete').onclick = async e => {
+    if (!confirmTwice(e.target, 'del', 'Tap again — deletes event and all tickets')) return;
+    try { await api('tf_admin_delete_event', { p_code: code }); location.href = 'admin.html' } catch (err) { $('hErr').textContent = err.message }
+  };
+  $('bCopy').onclick = async e => { try { await navigator.clipboard.writeText(joinUrl); e.target.textContent = 'Copied!' } catch { e.target.textContent = joinUrl } setTimeout(() => e.target.textContent = 'Copy check-in link', 2500) };
+  $('bPresent').onclick = () => { $('pQr').innerHTML = qrSvg(joinUrl, 'Q'); $('present').classList.remove('hide'); try { document.documentElement.requestFullscreen() } catch {} };
+  $('bExit').onclick = () => { $('present').classList.add('hide'); try { document.exitFullscreen() } catch {} };
+  $('bCsv').onclick = () => {
+    const rows = [['Name', 'Ticket', 'Team', 'Team colour', 'Checked in']].concat(data.attendees.map(a => [a.name, a.ticket, a.team || '', a.team ? teamName(a.team) : '', new Date(a.at).toLocaleString()]));
+    const csv = rows.map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' }));
+    a.download = `team-former-${code}.csv`; a.click();
+  };
+  refresh();
+}
+
+/* ---------- VERIFY ---------- */
+async function verify(id) {
+  chrome('events'); show('vVerify');
+  try {
+    const t = (await api('tf_admin_verify', { p_id: id })).ticket;
+    $('vBox').innerHTML = t
+      ? `<div style="font:800 54px Outfit,sans-serif;color:var(--ok)">✓ VALID</div><h2 style="margin:8px 0">${esc(t.name)}</h2><p class="muted">${esc(t.ticket)} · ${esc(t.title)} · checked in ${esc(time(t.checked_in))}</p>${t.team ? `<div style="margin-top:12px;padding:16px;border-radius:14px;background:${teamColor(t.team)};font:800 36px Outfit,sans-serif">Team ${t.team} · ${esc(teamName(t.team))}</div>` : '<p>Team not assigned yet</p>'}<p style="margin-top:16px"><a href="?e=${esc(t.code)}">Open this event</a></p>`
+      : '<div style="font:800 54px Outfit,sans-serif;color:var(--bad)">✕ INVALID</div><p class="muted">No ticket matches this QR code. It may have been removed.</p>';
+  } catch (e) { if (me) $('vBox').innerHTML = `<p class="err">${esc(e.message)}</p>` }
+}
+
+/* ---------- ADMINS ---------- */
+async function admins() {
+  chrome('admins'); show('vAdmins');
+  async function load() {
+    try {
+      const r = await api('tf_admin_list');
+      if (r.error) { $('adList').innerHTML = `<li class="err">${esc(r.error)}</li>`; return }
+      $('adList').innerHTML = r.admins.map(a => `<li><span><b>${esc(a.username)}</b>${a.id === me.id ? ' <span class="muted">(you)</span>' : ''}<br><span class="muted">${a.role === 'owner' ? 'Owner' : 'Admin'} · since ${esc(date(a.created_at))}</span></span>${a.id === me.id ? '' : `<button type="button" class="sm warn x" data-id="${esc(a.id)}">Remove</button>`}</li>`).join('');
+    } catch (e) { $('adList').innerHTML = `<li class="err">${esc(e.message)}</li>` }
+  }
+  $('adList').onclick = async e => {
+    const b = e.target.closest('.x'); if (!b || !confirmTwice(b, 'ad' + b.dataset.id, 'Confirm remove')) return;
+    const r = await api('tf_admin_delete', { p_id: b.dataset.id }); if (r.error) $('adErr').textContent = r.error; load();
+  };
+  $('fAdmin').onsubmit = async e => {
+    e.preventDefault(); $('adErr').textContent = ''; $('adOk').textContent = '';
+    try {
+      const r = await api('tf_admin_create', { p_username: $('adUser').value, p_password: $('adPass').value, p_role: $('adRole').value });
+      if (r.error) throw new Error(r.error);
+      $('adOk').textContent = `Added ${$('adUser').value.toLowerCase()}. Share the sign-in link: ${location.origin + location.pathname}`;
+      $('adUser').value = ''; $('adPass').value = ''; load();
+    } catch (err) { $('adErr').textContent = err.message }
+  };
+  if (!me.id) { const r = await api('tf_me'); me.id = r.id; store.set('tf_admin', me) }
+  load();
+}
+
+/* ---------- ACCOUNT ---------- */
+function account() {
+  chrome('account'); show('vAccount');
+  $('acWho').textContent = `Signed in as ${me.username} (${me.role === 'owner' ? 'Owner' : 'Admin'})`;
+  $('fPw').onsubmit = async e => {
+    e.preventDefault(); $('pwErr').textContent = ''; $('pwOk').textContent = '';
+    try {
+      const r = await api('tf_change_password', { p_old: $('pwOld').value, p_new: $('pwNew').value });
+      if (r.error) throw new Error(r.error);
+      $('pwOk').textContent = 'Password updated. Other devices have been signed out.'; $('pwOld').value = $('pwNew').value = '';
+    } catch (err) { $('pwErr').textContent = err.message }
+  };
+}
+
+/* ---------- ROUTER ---------- */
+async function route() {
+  if (!me || !me.token) return auth();
+  try { const r = await rpc('tf_me', { p_token: me.token }); if (r.error) { store.del('tf_admin'); me = null; return auth() } Object.assign(me, r); store.set('tf_admin', me) }
+  catch (e) { /* offline: carry on; calls will retry */ }
+  if (P.get('e')) event(P.get('e').trim().toUpperCase());
+  else if (P.get('v')) isId(P.get('v')) ? verify(P.get('v')) : (chrome('events'), show('vVerify'), $('vBox').textContent = 'This ticket QR looks incomplete.');
+  else if (P.has('admins')) me.role === 'owner' ? admins() : events();
+  else if (P.has('account')) account();
+  else events();
+}
+route();
+}
+</script>
+</body>
+</html>
