@@ -1,31 +1,32 @@
 /* VOICE: event night — neon sign at the door, quick and clear on a phone
    IDEA: a concert-style admission ticket with a tear-off stub
    PICTURE: user = the ticket; admin = giant scan QR + live counter
-   COLOUR/TYPE: ink #0b0d1a ground, neon cyan + magenta from the AIM logo; Outfit + Inter
+   COLOUR/TYPE: near-black ground, neon orange + warm white from the NHDCL's AIM logo; Outfit + Inter
    LAYOUT: one centred column on phones; admin splits QR | controls above 900px */
-:root{--bg:#0b0d1a;--card:#141833;--line:#262c55;--ink:#eef1ff;--mut:#9aa3d1;--cy:#27e6ff;--mg:#ff3da5;--ok:#3ef0a0;--bad:#ff6b6b}
+:root{--bg:#0c0c10;--card:#17161c;--line:#2e2b35;--ink:#f4f1ec;--mut:#aaa4b2;--cy:#ff7a2f;--mg:#ffb067;--ok:#3ef0a0;--bad:#ff6b6b}
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bg)}
-body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#1c2150 0%,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#2a1a12 0%,var(--bg) 60%) fixed;color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
 h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
 h1{font-size:clamp(28px,4.5vw,44px)}h2{font-size:24px}h3{font-size:18px}
 a{color:var(--cy)}
 main{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px) 56px}
 .top{max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between;padding:18px max(4vw,16px) 22px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.brand img{height:38px}
+.brand img{height:46px;width:auto;display:block}
+.logo-lg{display:block;width:min(320px,60vw);height:auto;margin:0 auto}
 .aim{font:800 30px/1 Outfit,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 6px var(--cy),0 0 18px var(--cy),0 0 36px var(--mg)}
 .org{font-size:13px;color:var(--mut)}
 nav{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 nav a,nav button{font:500 14px Inter,sans-serif;color:var(--mut);text-decoration:none;padding:8px 12px;border-radius:10px;min-height:40px;display:inline-flex;align-items:center;background:none;border:0;cursor:pointer}
-nav a.on{color:var(--ink);background:#1b2150}
+nav a.on{color:var(--ink);background:#221f28}
 .panel{background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,28px)}
 .narrow{max-width:460px;margin:0 auto}
 label{display:block;font-size:14px;color:var(--mut);margin:14px 0 6px}
-input,select{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0e1230;color:var(--ink)}
+input,select{width:100%;font:16px Inter,sans-serif;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#111015;color:var(--ink)}
 input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
-button{font:600 16px Inter,sans-serif;min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:#1b2150;color:var(--ink);cursor:pointer}
-button.go{background:linear-gradient(90deg,var(--cy),#6f8bff);color:#071022;border:0}
+button{font:600 16px Inter,sans-serif;min-height:46px;padding:10px 18px;border-radius:12px;border:1px solid var(--line);background:#221f28;color:var(--ink);cursor:pointer}
+button.go{background:linear-gradient(90deg,#ff6a1a,#ffa14a);color:#1a0c03;border:0}
 button.warn{background:#3a1430;border-color:#6b2350;color:#ffd0e6}
 button.sm{min-height:36px;padding:4px 12px;font-size:13px}
 button:disabled{opacity:.45;cursor:not-allowed}
@@ -48,8 +49,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
 /* ticket */
 .ticket{max-width:420px;margin:0 auto;border-radius:22px;overflow:hidden;background:#fff;color:#0b0d1a;box-shadow:0 0 0 2px var(--tc,var(--cy)),0 20px 60px -20px var(--tc,var(--cy))}
-.tHead{background:linear-gradient(135deg,#0b0d1a,#1c2150);color:#fff;padding:18px 22px}
-.tTeam{background:var(--tc,#d9def5);color:#fff;text-align:center;padding:22px 16px;transition:background .6s}
+.tHead{background:linear-gradient(135deg,#0c0c10,#2a1a12);color:#fff;padding:18px 22px}
+.tTeam{background:var(--tc,#f1e8e0);color:#fff;text-align:center;padding:22px 16px;transition:background .6s}
 .tTeam .n{font:800 clamp(84px,26vw,120px)/.9 Outfit,sans-serif}
 .tTeam .l{font:600 15px Inter,sans-serif;letter-spacing:.06em;opacity:.9}
 .tBody{padding:18px 22px;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:14px;align-items:center}
@@ -57,8 +58,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tBody small{display:block;color:#5b6283;font-size:13px}
 .perf{border-top:2px dashed #c9cde3;margin:0 14px}
 .tQr svg{display:block;width:116px;height:116px}
-.waiting .n{font-size:28px;line-height:1.2;color:#3a4170;animation:pulse 1.6s ease-in-out infinite}
-.waiting .l{color:#3a4170}
+.waiting .n{font-size:28px;line-height:1.2;color:#6b4a35;animation:pulse 1.6s ease-in-out infinite}
+.waiting .l{color:#6b4a35}
 @keyframes pulse{50%{opacity:.45}}
 .reveal{animation:pop .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(.6);opacity:0}}

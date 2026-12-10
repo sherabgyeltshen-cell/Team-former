@@ -3,7 +3,6 @@ const TF = (() => {
   // Supabase project "nhdcl-team-former". The publishable key is meant to be public.
   const SB_URL = 'https://xkmcmzqadwbvstrkomfm.supabase.co';
   const SB_KEY = 'sb_publishable_6I3tw_V107xV4FTLdm3WZg_CVOvXBLJ';
-  const LOGO_URL = ''; // optional: put your AIM logo next to these files, e.g. 'aim-logo.png'
 
   const COLORS = ['#e8305f','#1f8fff','#16b36b','#f59a0b','#8b5cf6','#06b6d4','#ef4444','#84cc16','#ec4899','#0ea5e9','#a16207','#14b8a6'];
   const NAMES = ['Red','Blue','Green','Amber','Violet','Cyan','Scarlet','Lime','Pink','Sky','Bronze','Teal'];
@@ -45,11 +44,6 @@ const TF = (() => {
     setTimeout(() => { if (armed === key) { armed = ''; btn.textContent = old } }, 3500);
     return false;
   }
-
-  if (LOGO_URL) addEventListener('DOMContentLoaded', () => {
-    const img = new Image(); img.src = LOGO_URL; img.alt = 'AIM';
-    img.onload = () => document.querySelectorAll('.logoSlot').forEach(s => s.replaceChildren(img.cloneNode()));
-  });
 
   return {
     $, esc, store, rpc, qrSvg, show, isId, time, date, confirmTwice, dir,

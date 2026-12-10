@@ -23,7 +23,8 @@ Scan-in team formation for **NHDCL's AIM** events. Attendees scan a QR code and 
 index.html          User portal
 admin.html          Admin portal
 common.js           Shared config (Supabase URL + publishable key), API helper, QR drawing
-style.css           Shared styles (AIM neon theme)
+style.css           Shared styles (AIM neon-orange theme)
+aim-logo.webp       NHDCL's AIM logo, transparent background
 vercel.json         Security headers, /admin route, no-cache for admin
 supabase/schema.sql Complete database: tables, security, and every tf_* function
 ```
@@ -37,7 +38,7 @@ There is no build step, no framework and no npm install. It's a static site. QR 
 3. Click **Deploy**. Every push to `main` redeploys automatically.
 4. **Straight after the first deploy, open `https://<your-site>/admin` and create the owner account.** The first person to open the admin page while no admins exist becomes the owner.
 
-Optional: add your neon AIM logo as `aim-logo.png` in the repo root and set `LOGO_URL = 'aim-logo.png'` in `common.js`.
+The NHDCL's AIM logo is `aim-logo.webp` (transparent background). Replace that file to change it everywhere.
 
 ## Backend (Supabase)
 
