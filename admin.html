@@ -78,6 +78,7 @@
         <p style="margin:14px 0 4px" class="muted">Attendees scan this, or open the attendee page and enter</p>
         <div class="code" id="hCode"></div>
         <div class="row" style="margin-top:12px"><button type="button" id="bCopy">Copy check-in link</button><button type="button" id="bPresent">Presenter mode</button></div>
+        <button type="button" class="go full" id="bPoster" style="margin-top:10px">Download QR poster (PNG)</button>
         <form id="fAdd" style="margin-top:20px">
           <label for="addName" style="margin-top:0">Add someone without a phone</label>
           <div class="row" style="flex-wrap:nowrap"><input id="addName" maxlength="60" required placeholder="Full name"><button type="submit">Add</button></div>
@@ -285,6 +286,17 @@ function event(code) {
   };
   $('bCopy').onclick = async e => { try { await navigator.clipboard.writeText(joinUrl); e.target.textContent = 'Copied!' } catch { e.target.textContent = joinUrl } setTimeout(() => e.target.textContent = 'Copy check-in link', 2500) };
   $('bPresent').onclick = () => { $('pQr').innerHTML = qrSvg(joinUrl, 'Q'); $('present').classList.remove('hide'); try { document.documentElement.requestFullscreen() } catch {} };
+  $('bPoster').onclick = async e => {
+    const btn = e.target, label = btn.textContent;
+    btn.disabled = true; btn.textContent = 'Preparing poster…';
+    try {
+      const blob = await makePoster({ title: (data && data.title) || $('hTitle').textContent, code, url: joinUrl });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `AIM-${code}-scan-poster.png`; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    } catch (err) { $('hErr').textContent = 'Could not make the poster: ' + err.message }
+    btn.disabled = false; btn.textContent = label;
+  };
   $('bExit').onclick = () => { $('present').classList.add('hide'); try { document.exitFullscreen() } catch {} };
   $('bCsv').onclick = () => {
     const rows = [['Name', 'Ticket', 'Team', 'Team colour', 'Checked in']].concat(data.attendees.map(a => [a.name, a.ticket, a.team || '', a.team ? teamName(a.team) : '', new Date(a.at).toLocaleString()]));
@@ -345,6 +357,74 @@ function account() {
       $('pwOk').textContent = 'Password updated. Other devices have been signed out.'; $('pwOld').value = $('pwNew').value = '';
     } catch (err) { $('pwErr').textContent = err.message }
   };
+}
+
+/* ---------- QR POSTER (white A4, 1240×1754 px = 150 dpi) ---------- */
+async function makePoster({ title, code, url }) {
+  const W = 1240, H = 1754, ORANGE = '#ff6a1a', INK = '#16131a', MUT = '#6b6470';
+  try { await Promise.all(['800 60px Outfit', '600 40px Outfit', '500 30px Inter', '400 26px Inter'].map(f => document.fonts.load(f))) } catch {}
+  const logo = await new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = 'aim-logo.webp' });
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h) };
+  const center = (t, y, font, color) => { g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.fillText(t, W / 2, y) };
+  const fit = (t, font, max) => { g.font = font; if (g.measureText(t).width <= max) return t; while (t.length > 3 && g.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…' };
+
+  // white page
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+
+  // dark header band carrying the neon logo (its white lettering needs a dark ground)
+  const bandH = 300;
+  const bg = g.createLinearGradient(0, 0, W, bandH); bg.addColorStop(0, '#0c0c10'); bg.addColorStop(1, '#2a1a12');
+  g.fillStyle = bg; g.fillRect(0, 0, W, bandH);
+  if (logo) { const lh = 230, lw = logo.width * lh / logo.height; g.drawImage(logo, Math.round((W - lw) / 2), 35, lw, lh) }
+  else center("NHDCL's AIM", 200, '800 96px Outfit, sans-serif', ORANGE);
+  const glow = g.createLinearGradient(0, 0, W, 0); glow.addColorStop(0, '#ff6a1a'); glow.addColorStop(1, '#ffb067');
+  g.fillStyle = glow; g.fillRect(0, bandH, W, 10);
+
+  // headline + event name
+  center('Scan to join your team', 415, '800 76px Outfit, sans-serif', INK);
+  center(fit(title, '600 40px Outfit, sans-serif', W - 200), 478, '600 40px Outfit, sans-serif', MUT);
+
+  // QR with orange corner brackets
+  const q = qrcode(0, 'Q'); q.addData(url); q.make();
+  const n = q.getModuleCount(), qs = 620, cell = Math.floor(qs / (n + 2)), size = cell * (n + 2);
+  const qx = Math.round((W - size) / 2), qy = 545;
+  g.fillStyle = INK;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { if (!q.isDark(y, x)) continue; let e = x; while (e + 1 < n && q.isDark(y, e + 1)) e++; g.fillRect(qx + (x + 1) * cell, qy + (y + 1) * cell, (e - x + 1) * cell, cell); x = e }
+  g.strokeStyle = ORANGE; g.lineWidth = 12; g.lineCap = 'round';
+  const pad = 24, L = 80, x0 = qx - pad, y0 = qy - pad, x1 = qx + size + pad, y1 = qy + size + pad;
+  for (const [x, y, dx, dy] of [[x0, y0, 1, 1], [x1, y0, -1, 1], [x0, y1, 1, -1], [x1, y1, -1, -1]]) {
+    g.beginPath(); g.moveTo(x, y + dy * L); g.lineTo(x, y); g.lineTo(x + dx * L, y); g.stroke();
+  }
+
+  // event code pill
+  const cy = y1 + 62;
+  center('EVENT CODE', cy, '600 26px Inter, sans-serif', MUT);
+  g.font = '800 78px Outfit, sans-serif';
+  const spaced = code.split('').join(' '), cw = g.measureText(spaced).width + 90;
+  rr((W - cw) / 2, cy + 22, cw, 110, 55); g.fillStyle = '#fff1e8'; g.fill();
+  g.lineWidth = 3; g.strokeStyle = '#ffd2b5'; g.stroke();
+  center(spaced, cy + 105, '800 78px Outfit, sans-serif', ORANGE);
+
+  // three steps
+  const steps = [['1', 'Scan the code', 'with your phone camera'], ['2', 'Enter your name', 'and tap Get my e-ticket'], ['3', 'Get your team', 'number on your e-ticket']];
+  const sy = cy + 205, colW = (W - 160) / 3;
+  steps.forEach(([num, head, sub], i) => {
+    const cx = 80 + colW * i + colW / 2;
+    g.beginPath(); g.arc(cx, sy, 34, 0, Math.PI * 2); g.fillStyle = ORANGE; g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = '800 38px Outfit, sans-serif'; g.fillText(num, cx, sy + 13);
+    g.fillStyle = INK; g.font = '600 32px Outfit, sans-serif'; g.fillText(head, cx, sy + 85);
+    g.fillStyle = MUT; g.font = '400 24px Inter, sans-serif'; g.fillText(sub, cx, sy + 122);
+  });
+
+  // footer
+  g.fillStyle = '#f4f1ee'; g.fillRect(0, H - 120, W, 120);
+  const site = location.host + location.pathname.replace(/admin(\.html)?$/, '');
+  center('No camera? Open ' + site + ' and type the event code', H - 68, '500 26px Inter, sans-serif', INK);
+  center("NHDCL's AIM · Team Former", H - 30, '400 22px Inter, sans-serif', MUT);
+
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('image export failed')), 'image/png'));
 }
 
 /* ---------- ROUTER ---------- */
